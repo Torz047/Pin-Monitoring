@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Socket Pin Monitor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f5f3;--surface:#ffffff;--border:#e5e5e2;--border2:#d0d0cc;
+  --text:#1a1a18;--text2:#6b6b68;--text3:#9b9b98;
+  --green:#1D9E75;--green-bg:#E1F5EE;--green-dark:#0F6E56;
+  --amber:#BA7517;--amber-bg:#FAEEDA;--amber-dark:#854F0B;
+  --red:#E24B4A;--red-bg:#FCEBEB;--red-dark:#A32D2D;
+  --blue:#185FA5;--blue-bg:#E6F1FB;--blue-dark:#0C447C;
+  --purple:#534AB7;--purple-bg:#EEEDFE;--purple-dark:#3C3489;
+  --coral:#D85A30;--coral-bg:#FAECE7;--coral-dark:#993C1D;
+  --radius:8px;--radius-lg:12px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+.topbar{position:fixed;top:0;left:0;right:0;height:52px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:50}
+.logo{font-size:15px;font-weight:600;letter-spacing:-.3px}.logo span{color:var(--green)}
+.user-info{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text2)}
+.avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.btn{padding:7px 14px;border-radius:var(--radius);font-size:13px;cursor:pointer;border:1px solid var(--border2);background:var(--surface);color:var(--text);transition:all .15s;font-family:inherit}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-primary:hover{background:var(--green-dark);border-color:var(--green-dark)}
+.btn-danger{background:var(--red-bg);color:var(--red-dark);border-color:#F09595}
+.btn-danger:hover{background:#F7C1C1}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-excel{background:#1a6e3c;color:#fff;border-color:#1a6e3c}
+.btn-excel:hover{background:#145430}
+.btn-email{background:var(--blue-bg);color:var(--blue-dark);border-color:#B5D4F4}
+.btn-email:hover{background:#B5D4F4}
+.sidebar{position:fixed;left:0;top:52px;bottom:0;width:210px;background:var(--surface);border-right:1px solid var(--border);padding:12px 0;overflow-y:auto;z-index:40}
+.nav-sect{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;padding:12px 16px 5px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 16px;cursor:pointer;font-size:13px;color:var(--text2);transition:background .12s;border-left:2px solid transparent}
+.nav-item:hover{background:var(--bg);color:var(--text)}
+.nav-item.active{background:var(--bg);color:var(--text);font-weight:500;border-left-color:var(--green)}
+.nav-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.main{margin-left:210px;padding:24px;margin-top:52px;min-height:calc(100vh - 52px)}
+.page-hd{margin-bottom:20px}
+.page-title{font-size:18px;font-weight:600;margin-bottom:3px}
+.page-sub{font-size:13px;color:var(--text2)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.metric-lbl{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+.metric-val{font-size:22px;font-weight:600}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:16px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px}
+th{text-align:left;padding:8px 10px;font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg)}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
+.bg{background:var(--green-bg);color:var(--green-dark)}
+.ba{background:var(--amber-bg);color:var(--amber-dark)}
+.br{background:var(--red-bg);color:var(--red-dark)}
+.bb{background:var(--blue-bg);color:var(--blue-dark)}
+.bgy{background:#F1EFE8;color:#5F5E5A}
+.bp{background:var(--purple-bg);color:var(--purple-dark)}
+.bc{background:var(--coral-bg);color:var(--coral-dark)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab{padding:8px 16px;cursor:pointer;font-size:13px;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--green);border-bottom-color:var(--green);font-weight:500}
+.tab:hover:not(.active){color:var(--text)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-row.three{grid-template-columns:1fr 1fr 1fr}
+.form-row.four{grid-template-columns:1fr 1fr 1fr 1fr}
+.form-row.one{grid-template-columns:1fr}
+.fg{display:flex;flex-direction:column;gap:4px}
+label{font-size:12px;color:var(--text2);font-weight:500}
+input,select,textarea{font-size:13px;border-radius:var(--radius);border:1px solid var(--border2);padding:7px 10px;background:var(--surface);color:var(--text);width:100%;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(29,158,117,.12)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}
+.modal{background:var(--surface);border-radius:var(--radius-lg);padding:24px;width:560px;max-width:100%;border:1px solid var(--border);max-height:90vh;overflow-y:auto}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:16px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg)}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;width:380px}
+.login-logo{font-size:20px;font-weight:700;margin-bottom:4px}.login-logo span{color:var(--green)}
+.login-sub{font-size:13px;color:var(--text2);margin-bottom:24px}
+.role-btn{width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:var(--radius);cursor:pointer;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:12px;transition:all .15s;font-family:inherit}
+.role-btn:hover{border-color:var(--green);background:var(--green-bg)}
+.role-icon{width:36px;height:36px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.role-name{font-weight:600;font-size:13px}
+.role-desc{font-size:12px;color:var(--text2)}
+.empty{text-align:center;padding:32px 16px;color:var(--text2);font-size:13px}
+.alert{padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:12px;border:1px solid}
+.alert-green{background:var(--green-bg);color:var(--green-dark);border-color:#9FE1CB}
+.alert-amber{background:var(--amber-bg);color:var(--amber-dark);border-color:#FAC775}
+.alert-red{background:var(--red-bg);color:var(--red-dark);border-color:#F7C1C1}
+.alert-blue{background:var(--blue-bg);color:var(--blue-dark);border-color:#B5D4F4}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.section-label{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px}
+.toast{position:fixed;bottom:24px;right:24px;background:#1a1a18;color:#fff;padding:10px 18px;border-radius:var(--radius);font-size:13px;z-index:300;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.gap10{gap:10px}
+.flex{display:flex;align-items:center}
+.issuance-section{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+/* Daily Planning Grid */
+.dp-wrap{overflow-x:auto;margin-bottom:16px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);max-height:calc(100vh - 220px);overflow-y:auto}
+.dp-table{border-collapse:collapse;font-size:12px;min-width:900px;width:100%}
+.dp-table th,.dp-table td{border:1px solid #ccc;padding:0;text-align:center;white-space:nowrap}
+.dp-table thead th{position:sticky;top:0;z-index:10}
+.dp-table th{background:#e8f5e9;font-weight:600;font-size:11px;padding:5px 8px;color:#1a1a18}
+.dp-th-day{background:#c8e6c9;font-weight:700;font-size:11px;padding:5px 4px}
+.dp-th-sun{background:#FFFF00;color:#333;font-weight:700}
+.dp-th-date{background:#e8f5e9;font-size:11px;padding:4px}
+.dp-th-date-sun{background:#FFFF00;color:#333;font-size:11px;padding:4px;font-weight:700}
+.dp-label-part{background:#f2f2f2;font-weight:700;font-size:10px;writing-mode:vertical-rl;text-orientation:mixed;padding:8px 4px;min-width:38px;max-width:44px;vertical-align:middle;text-align:center;border-right:2px solid #aaa}
+.dp-label-row{background:#e8f5e9;font-weight:600;font-size:11px;padding:5px 10px;text-align:left;min-width:90px;border-bottom:1px solid #bbb}
+.dp-label-sub{background:#f0f0ee;font-size:10px;padding:4px 6px;text-align:center;color:#444;font-weight:600;border-right:1px solid #ccc}
+.dp-label-sub2{background:#f5f5f3;font-size:10px;padding:3px 8px;text-align:left;color:#666;min-width:48px}
+.dp-stock{background:#70AD47;color:#fff;font-weight:700;font-size:12px;padding:5px 6px;min-width:72px}
+.dp-stock-zero{background:#E24B4A;color:#fff;font-weight:700;font-size:12px;padding:5px 6px}
+.dp-stock-low{background:#F4B183;color:#7a3800;font-weight:700;font-size:12px;padding:5px 6px}
+.dp-total{background:#f2f2f2;font-weight:700;font-size:12px;padding:5px 6px;border-top:2px solid #777}
+.dp-input{width:100%;border:none;background:transparent;text-align:center;font-size:11px;padding:4px 2px;font-family:inherit;color:#1a1a18;min-width:68px;display:block}
+.dp-input:focus{outline:2px solid #1D9E75;outline-offset:-2px;background:#E1F5EE!important;color:#1a1a18!important}
+.dp-controls{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.dp-legend{display:flex;gap:12px;font-size:11px;color:var(--text2);align-items:center;flex-wrap:wrap}
+.dp-leg-dot{width:12px;height:12px;border-radius:2px;flex-shrink:0}
+.dp-part-divider td{border-top:3px solid #555!important;background:#eee}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY='pin_monitor_v6';
+
+function loadData(){
+  try{
+    const s=localStorage.getItem(STORAGE_KEY);
+    if(s){
+      const d=JSON.parse(s);
+      // Ensure new fields exist on old saves
+      if(!d.dailyPlan)d.dailyPlan=[];
+      if(!d.dailyPlanStartDate)d.dailyPlanStartDate=new Date().toISOString().slice(0,10);
+      if(!d.emailSettings)d.emailSettings={recipients:'admin@factory.com',lowStockAlert:true,transferAlert:true,issuanceAlert:true};
+      return d;
+    }
+  }catch(e){}
+  return initData();
+}
+function initData(){
+  return{
+    inventory:[
+      {id:'INV001',drawingNo:'DWG-A1001',description:'Socket Pin 2.54mm',qty:850,minStock:200,unit:'pcs'},
+      {id:'INV002',drawingNo:'DWG-B2030',description:'Socket Pin 1.27mm',qty:320,minStock:300,unit:'pcs'},
+      {id:'INV003',drawingNo:'DWG-C3050',description:'Socket Pin 2.0mm Gold',qty:150,minStock:400,unit:'pcs'},
+      {id:'INV004',drawingNo:'DWG-D4010',description:'Socket Pin 3.0mm',qty:1200,minStock:150,unit:'pcs'},
+      {id:'INV005',drawingNo:'DWG-E5020',description:'Socket Pin 1.5mm Silver',qty:75,minStock:200,unit:'pcs'},
+    ],
+    transferRequests:[
+      {id:'TR001',drawingNo:'DWG-A1001',description:'Socket Pin 2.54mm',qty:200,status:'pending',requestedBy:'Pin Assy',date:'2025-04-18',note:'Urgent for Line 3'},
+      {id:'TR002',drawingNo:'DWG-C3050',description:'Socket Pin 2.0mm Gold',qty:100,status:'pending',requestedBy:'Pin Assy',date:'2025-04-19',note:'Assembly batch #44'},
+    ],
+    externalIncoming:[
+      {id:'EXT001',drawingNo:'DWG-C3050',description:'Socket Pin 2.0mm Gold',qty:500,supplier:'ABC Supplies',eta:'2025-04-22',status:'in_transit',confirmedBy:''},
+      {id:'EXT002',drawingNo:'DWG-E5020',description:'Socket Pin 1.5mm Silver',qty:400,supplier:'XYZ Components',eta:'2025-04-25',status:'pending',confirmedBy:''},
+    ],
+    issuances:[],
+    planningItems:[
+      {id:'PL001',drawingNo:'DWG-A1001',description:'Socket Pin 2.54mm',required:500,available:850,plannedDate:'2025-04-30',status:'ok',note:''},
+      {id:'PL002',drawingNo:'DWG-B2030',description:'Socket Pin 1.27mm',required:400,available:320,plannedDate:'2025-05-05',status:'shortage',note:'Awaiting stock'},
+      {id:'PL003',drawingNo:'DWG-C3050',description:'Socket Pin 2.0mm Gold',required:200,available:150,plannedDate:'2025-05-10',status:'shortage',note:'External order placed'},
+      {id:'PL004',drawingNo:'DWG-D4010',description:'Socket Pin 3.0mm',required:300,available:1200,plannedDate:'2025-04-28',status:'ok',note:''},
+    ],
+    activityLog:[
+      {id:'L001',time:'2025-04-19 10:32',user:'Inventory',action:'Confirmed external incoming EXT001 from ABC Supplies',qty:500,drawingNo:'DWG-C3050'},
+      {id:'L002',time:'2025-04-18 14:15',user:'Pin Assy',action:'Submitted transfer request TR001',qty:200,drawingNo:'DWG-A1001'},
+    ],
+    accounts:[
+      {id:'ACC001',username:'pinassy',role:'pin_assy',name:'Pin Assembly',email:'pinassy@factory.com',active:true},
+      {id:'ACC002',username:'inventory',role:'inventory',name:'Inventory',email:'inventory@factory.com',active:true},
+      {id:'ACC003',username:'planning',role:'planning',name:'Planning',email:'planning@factory.com',active:true},
+      {id:'ACC004',username:'admin',role:'admin',name:'Administrator',email:'admin@factory.com',active:true},
+    ],
+    emailSettings:{recipients:'admin@factory.com',lowStockAlert:true,transferAlert:true,issuanceAlert:true},
+    dailyPlan:[
+      {id:'DP001',drawingNo:'DWG-A1001',description:'Socket Pin 2.54mm',initStock:5506,days:{
+        [new Date(Date.now()-2*86400000).toISOString().slice(0,10)]:{arrival:'',pinsPo:'4516481263',pinsQty:'',pinsDate:'',assyPo:'4516481263',assyQty:'3360',assyDate:''},
+        [new Date(Date.now()+3*86400000).toISOString().slice(0,10)]:{arrival:'7078',pinsPo:'',pinsQty:'',pinsDate:'',assyPo:'',assyQty:'',assyDate:''},
+        [new Date(Date.now()+11*86400000).toISOString().slice(0,10)]:{arrival:'5000',pinsPo:'4516489852',pinsQty:'12200',pinsDate:'',assyPo:'',assyQty:'',assyDate:''},
+      }},
+      {id:'DP002',drawingNo:'DWG-B2030',description:'Socket Pin 1.27mm',initStock:3200,days:{}},
+      {id:'DP003',drawingNo:'DWG-C3050',description:'Socket Pin 2.0mm Gold',initStock:150,days:{}},
+    ],
+    dailyPlanStartDate: new Date(Date.now()-3*86400000).toISOString().slice(0,10)
+  };
+}
+
+let D=loadData();
+let CU=null,PAGE='dashboard',MODAL=null,TAB=0;
+
+function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(D));}catch(e){}}
+function now(){return new Date().toISOString().slice(0,16).replace('T',' ');}
+function today(){return new Date().toISOString().slice(0,10);}
+function nextId(p,arr){const ns=arr.map(x=>parseInt((x.id||'0').replace(p,''))||0);return p+String(Math.max(0,...ns)+1).padStart(3,'0');}
+function log(user,action,qty,drawingNo){D.activityLog.unshift({id:'L'+Date.now(),time:now(),user,action,qty:qty||0,drawingNo:drawingNo||''});if(D.activityLog.length>200)D.activityLog=D.activityLog.slice(0,200);save();}
+function toast(msg,dur=2500){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),dur);}
+
+function roleColor(r){return r==='admin'?'var(--purple)':r==='inventory'?'var(--green)':r==='planning'?'var(--blue)':'var(--coral)';}
+function roleBg(r){return r==='admin'?'var(--purple-bg)':r==='inventory'?'var(--green-bg)':r==='planning'?'var(--blue-bg)':'var(--coral-bg)';}
+function roleLbl(r){return r==='admin'?'Admin':r==='inventory'?'Inventory':r==='planning'?'Planning':'Pin Assy';}
+function stockSt(i){if(i.qty<=0)return{cls:'br',lbl:'Out of stock'};if(i.qty<i.minStock)return{cls:'ba',lbl:'Low stock'};return{cls:'bg',lbl:'OK'};}
+
+function render(){
+  const app=document.getElementById('app');
+  if(!CU){app.innerHTML=renderLogin();return;}
+  app.innerHTML=renderShell();
+  document.getElementById('nav').innerHTML=renderNav();
+  document.getElementById('content').innerHTML=renderPage();
+  if(MODAL)document.getElementById('modal-wrap').innerHTML=renderModal();
+}
+
+function renderLogin(){
+  const roles=[
+    {id:'pin_assy',lbl:'Pin Assembly',icon:'🔩',desc:'Submit & track transfer requests'},
+    {id:'inventory',lbl:'Inventory',icon:'📦',desc:'Manage stock, confirm transfers & issue pins'},
+    {id:'planning',lbl:'Planning',icon:'📋',desc:'View & update production plan'},
+    {id:'admin',lbl:'Admin',icon:'⚙️',desc:'Full access, accounts & settings'},
+  ];
+  return `<div class="login-wrap"><div class="login-card">
+    <div class="login-logo">Socket <span>Pin</span> Monitor</div>
+    <div class="login-sub">Select your role to continue</div>
+    ${roles.map(r=>`<button class="role-btn" onclick="login('${r.id}')">
+      <div class="role-icon" style="background:${roleBg(r.id)};color:${roleColor(r.id)}">${r.icon}</div>
+      <div><div class="role-name">${r.lbl}</div><div class="role-desc">${r.desc}</div></div>
+    </button>`).join('')}
+  </div></div>`;
+}
+
+function renderShell(){
+  const acc=D.accounts.find(a=>a.role===CU);
+  const ini=(acc?acc.name:'U').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  return `<div class="topbar">
+    <div class="logo">Socket <span>Pin</span> Monitor</div>
+    <div class="user-info">
+      <span>${acc?acc.name:CU}</span>
+      <div class="avatar" style="background:${roleBg(CU)};color:${roleColor(CU)}">${ini}</div>
+      <button class="btn btn-sm" onclick="login(null)">Logout</button>
+    </div>
+  </div>
+  <div class="sidebar" id="nav"></div>
+  <div class="main" id="content"></div>
+  <div id="modal-wrap"></div>`;
+}
+
+function renderNav(){
+  const sections=[];
+  sections.push({s:'Overview',items:[{id:'dashboard',lbl:'Dashboard',c:'#888780'}]});
+  if(CU==='pin_assy'||CU==='admin')
+    sections.push({s:'Pin Assembly',items:[{id:'new_transfer',lbl:'New Transfer Request',c:'var(--coral)'},{id:'my_transfers',lbl:'My Requests',c:'var(--coral)'}]});
+  if(CU==='inventory'||CU==='admin')
+    sections.push({s:'Inventory',items:[
+      {id:'stock',lbl:'Pin Stock',c:'var(--green)'},
+      {id:'confirm_transfer',lbl:'Confirm Transfers',c:'var(--green)'},
+      {id:'external',lbl:'External Incoming',c:'var(--green)'},
+      {id:'issue_pins',lbl:'Issue Pins',c:'var(--green)'},
+      {id:'issuance_log',lbl:'Issuance Log',c:'var(--green)'},
+    ]});
+  if(CU==='planning'||CU==='admin')
+    sections.push({s:'Planning',items:[{id:'plan',lbl:'Planning Board',c:'var(--blue)'},{id:'daily_plan',lbl:'Daily Planning',c:'var(--blue)'}]});
+  sections.push({s:'Logs',items:[{id:'activity',lbl:'Activity Log',c:'#888780'}]});
+  if(CU==='admin')sections.push({s:'Admin',items:[{id:'accounts',lbl:'Accounts',c:'var(--purple)'},{id:'email_settings',lbl:'Email Settings',c:'var(--purple)'}]});
+  return sections.map(g=>`<div class="nav-sect">${g.s}</div>${g.items.map(i=>`<div class="nav-item ${PAGE===i.id?'active':''}" onclick="setPage('${i.id}')"><div class="nav-dot" style="background:${i.c}"></div>${i.lbl}</div>`).join('')}`).join('');
+}
+
+function renderPage(){
+  if(PAGE==='dashboard')return renderDashboard();
+  if(PAGE==='new_transfer')return renderNewTransfer();
+  if(PAGE==='my_transfers')return renderMyTransfers();
+  if(PAGE==='stock')return renderStock();
+  if(PAGE==='confirm_transfer')return renderConfirmTransfer();
+  if(PAGE==='external')return renderExternal();
+  if(PAGE==='issue_pins')return renderIssuePins();
+  if(PAGE==='issuance_log')return renderIssuanceLog();
+  if(PAGE==='plan')return renderPlan();
+  if(PAGE==='daily_plan')return renderDailyPlan();
+  if(PAGE==='activity')return renderActivity();
+  if(PAGE==='accounts')return renderAccounts();
+  if(PAGE==='email_settings')return renderEmailSettings();
+  return '<div class="empty">Page not found</div>';
+}
+
+function renderDashboard(){
+  const pend=D.transferRequests.filter(t=>t.status==='pending').length;
+  const low=D.inventory.filter(i=>i.qty<i.minStock).length;
+  const short=D.planningItems.filter(p=>p.status==='shortage').length;
+  const extP=D.externalIncoming.filter(e=>e.status!=='received').length;
+  const totalIssued=D.issuances.reduce((s,i)=>s+i.qty,0);
+  return`<div class="page-hd"><div class="page-title">Dashboard</div><div class="page-sub">Socket Pin Monitoring — overview</div></div>
+  <div class="metrics">
+    <div class="metric"><div class="metric-lbl">Drawing Numbers</div><div class="metric-val">${D.inventory.length}</div></div>
+    <div class="metric"><div class="metric-lbl">Low / Out of Stock</div><div class="metric-val" style="color:${low>0?'var(--red)':'var(--green)'}">${low}</div></div>
+    <div class="metric"><div class="metric-lbl">Pending Transfers</div><div class="metric-val" style="color:${pend>0?'var(--amber)':'var(--green)'}">${pend}</div></div>
+    <div class="metric"><div class="metric-lbl">Plan Shortages</div><div class="metric-val" style="color:${short>0?'var(--red)':'var(--green)'}">${short}</div></div>
+    <div class="metric"><div class="metric-lbl">External In Transit</div><div class="metric-val" style="color:var(--blue)">${extP}</div></div>
+    <div class="metric"><div class="metric-lbl">Total Pins Issued</div><div class="metric-val">${totalIssued.toLocaleString()}</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-title">Stock Status
+      <button class="btn btn-excel btn-sm" onclick="exportExcel('stock')">⬇ Export</button>
+    </div>
+    <div class="tbl-wrap"><table><thead><tr><th>Drawing No.</th><th>Qty</th><th>Status</th></tr></thead><tbody>
+    ${D.inventory.map(i=>{const s=stockSt(i);return`<tr><td style="font-weight:500">${i.drawingNo}</td><td>${i.qty.toLocaleString()}</td><td><span class="badge ${s.cls}">${s.lbl}</span></td></tr>`;}).join('')}
+    </tbody></table></div></div>
+    <div>
+      <div class="card"><div class="card-title">Recent Activity</div>
+      ${D.activityLog.slice(0,6).map(l=>`<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+        <div style="font-weight:500">${l.action}</div>
+        <div style="color:var(--text2);margin-top:2px">${l.user} · ${l.time}</div>
+      </div>`).join('')||'<div class="empty">No activity yet</div>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderNewTransfer(){
+  return`<div class="page-hd"><div class="page-title">New Transfer Request</div><div class="page-sub">Request socket pins to be transferred from inventory to assembly</div></div>
+  <div class="card" style="max-width:540px">
+    <div class="form-row one"><div class="fg">
+      <label>Drawing Number *</label>
+      <select id="tr-dwg" onchange="fillTrInfo()">
+        <option value="">-- Select Drawing No. --</option>
+        ${D.inventory.map(i=>`<option value="${i.drawingNo}" data-desc="${i.description}" data-qty="${i.qty}">${i.drawingNo} — ${i.description}</option>`).join('')}
+      </select>
+    </div></div>
+    <div id="tr-info" style="margin-bottom:12px"></div>
+    <div class="form-row">
+      <div class="fg"><label>Description</label><input id="tr-desc" readonly placeholder="Auto-filled"/></div>
+      <div class="fg"><label>Quantity to Transfer *</label><input id="tr-qty" type="number" min="1" placeholder="e.g. 100"/></div>
+    </div>
+    <div class="form-row one"><div class="fg"><label>Note / Remarks</label><textarea id="tr-note" rows="2" placeholder="Optional..."></textarea></div></div>
+    <div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="submitTransfer()">Submit Request</button></div>
+  </div>`;
+}
+
+function renderMyTransfers(){
+  const mine=D.transferRequests.filter(t=>t.requestedBy==='Pin Assy');
+  return`<div class="page-hd"><div class="page-title">My Transfer Requests</div><div class="page-sub">All requests submitted by Pin Assembly</div></div>
+  <div style="display:flex;gap:8px;margin-bottom:16px">
+    <button class="btn btn-excel btn-sm" onclick="exportExcel('my_transfers')">⬇ Export Excel</button>
+    <button class="btn btn-email btn-sm" onclick="sendEmailNotif('transfers')">✉ Send Summary Email</button>
+  </div>
+  <div class="card"><div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Drawing No.</th><th>Description</th><th>Qty</th><th>Date</th><th>Status</th><th>Note</th></tr></thead><tbody>
+  ${mine.length?mine.map(t=>`<tr>
+    <td style="font-family:monospace;font-size:12px">${t.id}</td>
+    <td>${t.drawingNo}</td><td>${t.description}</td><td>${t.qty}</td><td>${t.date}</td>
+    <td><span class="badge ${t.status==='approved'?'bg':t.status==='rejected'?'br':'ba'}">${t.status}</span></td>
+    <td style="color:var(--text2)">${t.note||'—'}</td>
+  </tr>`).join(''):'<tr><td colspan="7"><div class="empty">No requests yet</div></td></tr>'}
+  </tbody></table></div></div>`;
+}
+
+function renderStock(){
+  return`<div class="page-hd"><div class="page-title">Pin Stock</div><div class="page-sub">Current inventory levels per Drawing Number</div></div>
+  <div style="display:flex;gap:8px;margin-bottom:16px">
+    <button class="btn btn-primary btn-sm" onclick="openModal('addStock')">+ Receive Stock</button>
+    <button class="btn btn-sm" onclick="openModal('addDrawing')">+ New Drawing No.</button>
+    <button class="btn btn-excel btn-sm" onclick="exportExcel('stock')">⬇ Export Excel</button>
+    <button class="btn btn-email btn-sm" onclick="sendEmailNotif('stock')">✉ Email Stock Report</button>
+  </div>
+  <div class="card"><div class="tbl-wrap"><table><thead><tr><th>Drawing No.</th><th>Description</th><th>Qty (pcs)</th><th>Min Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+  ${D.inventory.map(i=>{const s=stockSt(i);return`<tr>
+    <td style="font-weight:600">${i.drawingNo}</td><td>${i.description}</td>
+    <td style="font-weight:600">${i.qty.toLocaleString()}</td>
+    <td style="color:var(--text2)">${i.minStock.toLocaleString()}</td>
+    <td><span class="badge ${s.cls}">${s.lbl}</span></td>
+    <td style="display:flex;gap:4px">
+      <button class="btn btn-sm" onclick="openModal('editStock','${i.id}')">Edit</button>
+      <button class="btn btn-sm" onclick="openModal('adjustStock','${i.id}')">Adjust</button>
+    </td>
+  </tr>`;}).join('')}
+  </tbody></table></div></div>`;
+}
+
+function renderConfirmTransfer(){
+  const pend=D.transferRequests.filter(t=>t.status==='pending');
+  const done=D.transferRequests.filter(t=>t.status!=='pending');
+  return`<div class="page-hd"><div class="page-title">Confirm Transfers</div><div class="page-sub">Review and approve or reject transfer requests from Pin Assembly</div></div>
+  <div class="tabs">
+    <div class="tab ${TAB===0?'active':''}" onclick="setTab(0)">Pending (${pend.length})</div>
+    <div class="tab ${TAB===1?'active':''}" onclick="setTab(1)">Processed (${done.length})</div>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:16px">
+    <button class="btn btn-excel btn-sm" onclick="exportExcel('transfers')">⬇ Export Excel</button>
+    <button class="btn btn-email btn-sm" onclick="sendEmailNotif('transfers')">✉ Email Transfer Report</button>
+  </div>
+  ${TAB===0?`<div class="card"><div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Drawing No.</th><th>Description</th><th>Qty</th><th>Date</th><th>Note</th><th>Action</th></tr></thead><tbody>
+  ${pend.length?pend.map(t=>`<tr>
+    <td style="font-family:monospace;font-size:12px">${t.id}</td>
+    <td>${t.drawingNo}</td><td>${t.description}</td><td>${t.qty}</td><td>${t.date}</td>
+    <td style="color:var(--text2)">${t.note||'—'}</td>
+    <td style="display:flex;gap:4px">
+      <button class="btn btn-primary btn-sm" onclick="processTransfer('${t.id}','approved')">Approve</button>
+      <button class="btn btn-danger btn-sm" onclick="processTransfer('${t.id}','rejected')">Reject</button>
+    </td>
+  </tr>`).join(''):'<tr><td colspan="7"><div class="empty">No pending requests</div></td></tr>'}
+  </tbody></table></div></div>`:`<div class="card"><div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Drawing No.</th><th>Description</th><th>Qty</th><th>Date</th><th>Status</th></tr></thead><tbody>
+  ${done.length?done.map(t=>`<tr>
+    <td style="font-family:monospace;font-size:12px">${t.id}</td>
+    <td>${t.drawingNo}</td><td>${t.description}</td><td>${t.qty}</td><td>${t.date}</td>
+    <td><span class="badge ${t.status==='approved'?'bg':'br'}">${t.status}</span></td>
+  </tr>`).join(''):'<tr><td colspan="6"><div class="empty">None yet</div></td></tr>'}
+  </tbody></table></div></div>`}`;
+}
+
+function renderExternal(){
+  return`<div class="page-hd"><div class="page-title">External Incoming</div><div class="page-sub">Track and confirm incoming stock from external suppliers</div></div>
+  <div style="display:flex;gap:8px;margin-bottom:16px">
+    <button class="btn btn-primary btn-sm" onclick="openModal('addExternal')">+ Add Incoming</button>
+    <button class="btn btn-excel btn-sm" onclick="exportExcel('external')">⬇ Export Excel</button>
+    <button class="btn btn-email btn-sm" onclick="sendEmailNotif('external')">✉ Email ETA Report</button>
+  </div>
+  <div class="card"><div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Drawing No.</th><th>Description</th><th>Qty</th><th>Supplier</th><th>ETA</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  ${D.externalIncoming.map(e=>`<tr>
+    <td style="font-family:monospace;font-size:12px">${e.id}</td>
+    <td>${e.drawingNo}</td><td>${e.description}</td><td>${e.qty}</td><td>${e.supplier}</td><td>${e.eta}</td>
+    <td><span class="badge ${e.status==='received'?'bg':e.status==='in_transit'?'bb':'ba'}">${e.status.replace('_',' ')}</span></td>
+    <td>${e.status!=='received'?`<button class="btn btn-primary btn-sm" onclick="confirmExternal('${e.id}')">Confirm Received</button>`:'<span style="color:var(--text2);font-size:12px">✓ Done</span>'}</td>
+  </tr>`).join('')}
+  </tbody></table></div></div>`;
+}
+
+function renderIssuePins(){
+  return`<div class="page-hd"><div class="page-title">Issue Pins</div><div class="page-sub">Reduce stock and record issuance details with order references</div></div>
+  <div class="card" style="max-width:620px">
+    <div class="section-label">Order References</div>
+    <div class="issuance-section">
+      <div class="form-row"><div class="fg"><label>APO # *</label><input id="iss-apo" placeholder="e.g. APO-2025-001"/></div>
+        <div class="fg"><label>PO Item # *</label><input id="iss-poitem" placeholder="e.g. 10"/></div></div>
+      <div class="form-row"><div class="fg"><label>CPO # *</label><input id="iss-cpo" placeholder="e.g. CPO-2025-045"/></div>
+        <div class="fg"><label>Part Number *</label><input id="iss-part" placeholder="e.g. PN-78452"/></div></div>
+    </div>
+    <div class="section-label">Pin Details</div>
+    <div class="issuance-section">
+      <div class="form-row one"><div class="fg"><label>Drawing Number *</label>
+        <select id="iss-dwg" onchange="fillIssInfo()">
+          <option value="">-- Select Drawing No. --</option>
+          ${D.inventory.map(i=>`<option value="${i.drawingNo}" data-id="${i.id}" data-desc="${i.description}" data-qty="${i.qty}">${i.drawingNo} — ${i.description}</option>`).join('')}
+        </select>
+      </div></div>
+      <div id="iss-stock-info" style="margin-bottom:8px"></div>
+      <div class="form-row"><div class="fg"><label>Description</label><input id="iss-desc" readonly placeholder="Auto-filled"/></div>
+        <div class="fg"><label>Quantity to Issue *</label><input id="iss-qty" type="number" min="1" placeholder="e.g. 50"/></div></div>
+      <div class="form-row"><div class="fg"><label>Consumption Type *</label>
+        <select id="iss-type">
+          <option value="assy">Assy (Assembly Consumption)</option>
+          <option value="pins">Pins (Pin Consumption)</option>
+        </select>
+      </div>
+      <div class="fg"><label>Issuance Date</label>
+        <input id="iss-date" type="date" value="${new Date().toISOString().slice(0,10)}"/>
+        <span style="font-size:11px;color:var(--text2);margin-top:3px">This date will appear on the Daily Planning grid automatically.</span>
+      </div></div>
+      <div class="form-row one"><div class="fg"><label>Remarks</label><textarea id="iss-remark" rows="2" placeholder="Optional remarks..."></textarea></div></div>
+    </div>
+    <div id="iss-alert" style="margin-bottom:12px"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="issuePin()">Issue Pins & Deduct Stock</button>
+      <button class="btn btn-email btn-sm" onclick="sendEmailNotif('issuance_preview')">✉ Notify via Email</button>
+    </div>
+  </div>`;
+}
+
+function renderIssuanceLog(){
+  return`<div class="page-hd"><div class="page-title">Issuance Log</div><div class="page-sub">Full record of all pin issuances with order references</div></div>
+  <div style="display:flex;gap:8px;margin-bottom:16px">
+    <button class="btn btn-excel btn-sm" onclick="exportExcel('issuances')">⬇ Export Excel</button>
+    <button class="btn btn-email btn-sm" onclick="sendEmailNotif('issuances')">✉ Email Issuance Report</button>
+  </div>
+  <div class="card"><div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Date</th><th>Type</th><th>APO #</th><th>PO Item #</th><th>CPO #</th><th>Part No.</th><th>Drawing No.</th><th>Description</th><th>Qty Issued</th><th>Remarks</th></tr></thead><tbody>
+  ${D.issuances.length?D.issuances.map(i=>`<tr>
+    <td style="font-family:monospace;font-size:12px">${i.id}</td>
+    <td style="white-space:nowrap">${i.date}</td>
+    <td><span class="badge ${i.consumptionType==='pins'?'bb':'bg'}">${i.consumptionType==='pins'?'Pins':'Assy'}</span></td>
+    <td style="font-weight:500">${i.apo}</td><td>${i.poItem}</td>
+    <td style="font-weight:500">${i.cpo}</td><td>${i.partNo}</td>
+    <td>${i.drawingNo}</td><td>${i.description}</td>
+    <td style="font-weight:600;color:var(--red)">${i.qty}</td>
+    <td style="color:var(--text2)">${i.remarks||'—'}</td>
+  </tr>`).join(''):'<tr><td colspan="11"><div class="empty">No issuances recorded yet</div></td></tr>'}
+  </tbody></table></div></div>`;
+}
+
+function renderPlan(){
+  const canEdit=CU==='planning'||CU==='admin';
+  return`<div class="page-hd"><div class="page-title">Planning Board</div><div class="page-sub">Production requirement vs availability for socket pins</div></div>
+  <div style="display:flex;gap:8px;margin-bottom:16px">
+    ${canEdit?`<button class="btn btn-primary btn-sm" onclick="openModal('addPlan')">+ Add Plan Item</button>`:''}
+    <button class="btn btn-excel btn-sm" onclick="exportExcel('plan')">⬇ Export Excel</button>
+    <button class="btn btn-email btn-sm" onclick="sendEmailNotif('plan')">✉ Email Plan Report</button>
+  </div>
+  <div class="card"><div class="tbl-wrap"><table><thead><tr><th>Drawing No.</th><th>Description</th><th>Required</th><th>Available</th><th>Gap</th><th>Planned Date</th><th>Status</th><th>Note</th>${canEdit?'<th>Action</th>':''}</tr></thead><tbody>
+  ${D.planningItems.map(p=>{const gap=p.available-p.required;return`<tr>
+    <td style="font-weight:600">${p.drawingNo}</td><td>${p.description}</td>
+    <td>${p.required.toLocaleString()}</td><td>${p.available.toLocaleString()}</td>
+    <td style="font-weight:600;color:${gap>=0?'var(--green)':'var(--red)'}">${gap>=0?'+':''}${gap.toLocaleString()}</td>
+    <td>${p.plannedDate}</td>
+    <td><span class="badge ${p.status==='ok'?'bg':p.status==='shortage'?'br':'ba'}">${p.status}</span></td>
+    <td style="color:var(--text2)">${p.note||'—'}</td>
+    ${canEdit?`<td><button class="btn btn-sm" onclick="openModal('editPlan','${p.id}')">Edit</button></td>`:''}
+  </tr>`;}).join('')}
+  </tbody></table></div></div>`;
+}
+
+function renderActivity(){
+  return`<div class="page-hd"><div class="page-title">Activity Log</div><div class="page-sub">Full audit trail of all system actions</div></div>
+  <div style="display:flex;gap:8px;margin-bottom:16px">
+    <button class="btn btn-excel btn-sm" onclick="exportExcel('activity')">⬇ Export Excel</button>
+  </div>
+  <div class="card"><div class="tbl-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Drawing No.</th><th>Qty</th></tr></thead><tbody>
+  ${D.activityLog.length?D.activityLog.map(l=>`<tr>
+    <td style="font-family:monospace;font-size:12px;white-space:nowrap">${l.time}</td>
+    <td><span class="badge ${getRoleClass(l.user)}">${l.user}</span></td>
+    <td>${l.action}</td><td>${l.drawingNo||'—'}</td><td>${l.qty||'—'}</td>
+  </tr>`).join(''):'<tr><td colspan="5"><div class="empty">No activity yet</div></td></tr>'}
+  </tbody></table></div></div>`;
+}
+
+function getRoleClass(user){
+  if(user==='Inventory')return 'bg';
+  if(user==='Planning')return 'bb';
+  if(user==='Pin Assy')return 'bc';
+  return 'bp';
+}
+
+function renderAccounts(){
+  return`<div class="page-hd"><div class="page-title">Accounts</div><div class="page-sub">Manage user accounts and roles</div></div>
+  <div style="margin-bottom:16px"><button class="btn btn-primary btn-sm" onclick="openModal('addAccount')">+ Create Account</button></div>
+  <div class="card"><div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  ${D.accounts.map(a=>`<tr>
+    <td style="font-weight:600">${a.name}</td>
+    <td style="font-family:monospace;font-size:12px">${a.username}</td>
+    <td style="color:var(--text2)">${a.email}</td>
+    <td><span class="badge" style="background:${roleBg(a.role)};color:${roleColor(a.role)}">${roleLbl(a.role)}</span></td>
+    <td><span class="badge ${a.active?'bg':'bgy'}">${a.active?'Active':'Inactive'}</span></td>
+    <td><button class="btn btn-sm" onclick="openModal('editAccount','${a.id}')">Edit</button></td>
+  </tr>`).join('')}
+  </tbody></table></div></div>`;
+}
+
+function renderEmailSettings(){
+  const es=D.emailSettings;
+  return`<div class="page-hd"><div class="page-title">Email Settings</div><div class="page-sub">Configure notification recipients and alert triggers</div></div>
+  <div class="card" style="max-width:500px">
+    <div class="section-label">Recipients</div>
+    <div class="form-row one" style="margin-bottom:16px"><div class="fg">
+      <label>Notification Email(s) — comma separated</label>
+      <input id="em-recipients" value="${es.recipients}" placeholder="email@example.com, another@example.com"/>
+    </div></div>
+    <div class="divider"></div>
+    <div class="section-label">Alert Triggers</div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
+      <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);font-weight:400;cursor:pointer">
+        <input type="checkbox" id="em-lowstock" ${es.lowStockAlert?'checked':''} style="width:16px;height:16px;accent-color:var(--green)"/>
+        Send alert when stock falls below minimum level
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);font-weight:400;cursor:pointer">
+        <input type="checkbox" id="em-transfer" ${es.transferAlert?'checked':''} style="width:16px;height:16px;accent-color:var(--green)"/>
+        Send alert on new transfer requests
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);font-weight:400;cursor:pointer">
+        <input type="checkbox" id="em-issuance" ${es.issuanceAlert?'checked':''} style="width:16px;height:16px;accent-color:var(--green)"/>
+        Send alert on pin issuances
+      </label>
+    </div>
+    <button class="btn btn-primary" onclick="saveEmailSettings()">Save Settings</button>
+    <div class="divider"></div>
+    <div class="section-label">Test Notification</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-email" onclick="sendEmailNotif('test')">✉ Send Test Email</button>
+    </div>
+    <div class="alert alert-blue" style="margin-top:12px;font-size:12px">
+      <strong>Note:</strong> Email notifications open your default mail client with a pre-filled email. For automated sending, integrate with an SMTP service (e.g., SendGrid, Nodemailer) using the email templates generated here.
+    </div>
+  </div>`;
+}
+
+function renderModal(){
+  if(!MODAL)return'';
+  let c='';
+  const inv=D.inventory;
+
+  if(MODAL.type==='addStock'){
+    c=`<div class="modal-title">Receive Stock</div>
+    <div class="form-row"><div class="fg"><label>Drawing No. *</label>
+      <select id="m-dwg"><option value="">-- Select --</option>${inv.map(i=>`<option value="${i.id}">${i.drawingNo} — ${i.description}</option>`).join('')}</select></div>
+      <div class="fg"><label>Qty to Add *</label><input id="m-qty" type="number" min="1" placeholder="0"/></div></div>
+    <div class="fg" style="margin-bottom:12px"><label>Source / Remarks</label><input id="m-note" placeholder="e.g. From PO-2025-001"/></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="addStock()">Confirm</button></div>`;
+  } else if(MODAL.type==='addDrawing'){
+    c=`<div class="modal-title">Add New Drawing Number</div>
+    <div class="form-row"><div class="fg"><label>Drawing No. *</label><input id="m-dwg" placeholder="e.g. DWG-F6010"/></div>
+      <div class="fg"><label>Description *</label><input id="m-desc" placeholder="e.g. Socket Pin 4.0mm"/></div></div>
+    <div class="form-row"><div class="fg"><label>Initial Qty</label><input id="m-qty" type="number" min="0" value="0"/></div>
+      <div class="fg"><label>Min Stock</label><input id="m-min" type="number" min="0" value="100"/></div></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="addDrawing()">Add</button></div>`;
+  } else if(MODAL.type==='editStock'){
+    const it=inv.find(i=>i.id===MODAL.id);
+    c=`<div class="modal-title">Edit — ${it.drawingNo}</div>
+    <div class="form-row"><div class="fg"><label>Drawing No.</label><input id="m-dwg" value="${it.drawingNo}"/></div>
+      <div class="fg"><label>Description</label><input id="m-desc" value="${it.description}"/></div></div>
+    <div class="form-row"><div class="fg"><label>Current Qty</label><input id="m-qty" type="number" value="${it.qty}"/></div>
+      <div class="fg"><label>Min Stock</label><input id="m-min" type="number" value="${it.minStock}"/></div></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveEditStock('${it.id}')">Save</button></div>`;
+  } else if(MODAL.type==='adjustStock'){
+    const it=inv.find(i=>i.id===MODAL.id);
+    c=`<div class="modal-title">Adjust Stock — ${it.drawingNo}</div>
+    <div class="alert alert-amber">Current qty: <strong>${it.qty.toLocaleString()} pcs</strong></div>
+    <div class="form-row"><div class="fg"><label>New Qty *</label><input id="m-qty" type="number" min="0" value="${it.qty}"/></div>
+      <div class="fg"><label>Reason</label><input id="m-note" placeholder="e.g. Physical count correction"/></div></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="setStock('${it.id}')">Set Stock</button></div>`;
+  } else if(MODAL.type==='addExternal'){
+    c=`<div class="modal-title">Add External Incoming</div>
+    <div class="form-row"><div class="fg"><label>Drawing No. *</label>
+      <select id="m-dwg" onchange="fillExtDesc()"><option value="">-- Select --</option>${inv.map(i=>`<option value="${i.drawingNo}" data-desc="${i.description}">${i.drawingNo}</option>`).join('')}</select></div>
+      <div class="fg"><label>Description</label><input id="m-desc" readonly/></div></div>
+    <div class="form-row three"><div class="fg"><label>Qty *</label><input id="m-qty" type="number" min="1"/></div>
+      <div class="fg"><label>Supplier *</label><input id="m-sup" placeholder="Supplier name"/></div>
+      <div class="fg"><label>ETA *</label><input id="m-eta" type="date"/></div></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveExternal()">Add</button></div>`;
+  } else if(MODAL.type==='addPlan'){
+    c=`<div class="modal-title">Add Plan Item</div>
+    <div class="form-row"><div class="fg"><label>Drawing No. *</label>
+      <select id="m-dwg" onchange="fillPlanDesc()"><option value="">-- Select --</option>${inv.map(i=>`<option value="${i.drawingNo}" data-desc="${i.description}" data-qty="${i.qty}">${i.drawingNo}</option>`).join('')}</select></div>
+      <div class="fg"><label>Description</label><input id="m-desc" readonly/></div></div>
+    <div class="form-row"><div class="fg"><label>Required Qty *</label><input id="m-req" type="number" min="1"/></div>
+      <div class="fg"><label>Planned Date *</label><input id="m-date" type="date"/></div></div>
+    <div class="fg" style="margin-bottom:12px"><label>Note</label><textarea id="m-note" rows="2"></textarea></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="savePlan()">Add</button></div>`;
+  } else if(MODAL.type==='editPlan'){
+    const p=D.planningItems.find(x=>x.id===MODAL.id);
+    c=`<div class="modal-title">Edit Plan — ${p.drawingNo}</div>
+    <div class="form-row"><div class="fg"><label>Required Qty</label><input id="m-req" type="number" value="${p.required}"/></div>
+      <div class="fg"><label>Available Qty</label><input id="m-avail" type="number" value="${p.available}"/></div></div>
+    <div class="form-row"><div class="fg"><label>Planned Date</label><input id="m-date" type="date" value="${p.plannedDate}"/></div>
+      <div class="fg"><label>Status</label><select id="m-status"><option value="ok" ${p.status==='ok'?'selected':''}>OK</option><option value="shortage" ${p.status==='shortage'?'selected':''}>Shortage</option><option value="on_hold" ${p.status==='on_hold'?'selected':''}>On Hold</option></select></div></div>
+    <div class="fg" style="margin-bottom:12px"><label>Note</label><textarea id="m-note" rows="2">${p.note||''}</textarea></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveEditPlan('${p.id}')">Save</button></div>`;
+  } else if(MODAL.type==='addAccount'){
+    c=`<div class="modal-title">Create Account</div>
+    <div class="form-row"><div class="fg"><label>Full Name *</label><input id="m-name" placeholder="e.g. John Doe"/></div>
+      <div class="fg"><label>Username *</label><input id="m-user" placeholder="e.g. jdoe"/></div></div>
+    <div class="form-row"><div class="fg"><label>Email *</label><input id="m-email" type="email"/></div>
+      <div class="fg"><label>Role</label><select id="m-role"><option value="pin_assy">Pin Assembly</option><option value="inventory">Inventory</option><option value="planning">Planning</option><option value="admin">Admin</option></select></div></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveAccount()">Create</button></div>`;
+  } else if(MODAL.type==='editAccount'){
+    const a=D.accounts.find(x=>x.id===MODAL.id);
+    c=`<div class="modal-title">Edit Account — ${a.name}</div>
+    <div class="form-row"><div class="fg"><label>Full Name</label><input id="m-name" value="${a.name}"/></div>
+      <div class="fg"><label>Email</label><input id="m-email" value="${a.email}"/></div></div>
+    <div class="form-row"><div class="fg"><label>Role</label><select id="m-role"><option value="pin_assy" ${a.role==='pin_assy'?'selected':''}>Pin Assembly</option><option value="inventory" ${a.role==='inventory'?'selected':''}>Inventory</option><option value="planning" ${a.role==='planning'?'selected':''}>Planning</option><option value="admin" ${a.role==='admin'?'selected':''}>Admin</option></select></div>
+      <div class="fg"><label>Status</label><select id="m-active"><option value="true" ${a.active?'selected':''}>Active</option><option value="false" ${!a.active?'selected':''}>Inactive</option></select></div></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveEditAccount('${a.id}')">Save</button></div>`;
+  } else if(MODAL.type==='editDpPart'){
+    const dp=D.dailyPlan.find(p=>p.id===MODAL.id);
+    c=`<div class="modal-title">Edit — ${dp.drawingNo}</div>
+    <div class="form-row one"><div class="fg"><label>Description</label><input id="m-dp-desc" value="${dp.description}"/></div></div>
+    <div class="form-row one"><div class="fg"><label>Opening Stock (pcs)</label>
+      <input id="m-dp-stock" type="number" min="0" value="${dp.initStock}"/>
+      <span style="font-size:11px;color:var(--text2);margin-top:4px">This is the stock at the start of the date window. Stock for each day is auto-calculated from this value.</span>
+    </div></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveEditDpPart('${dp.id}')">Save</button></div>`;
+  } else if(MODAL.type==='addDpPart'){
+    const existing=D.dailyPlan.map(p=>p.drawingNo);
+    const available=D.inventory.filter(i=>!existing.includes(i.drawingNo));
+    c=`<div class="modal-title">Add Drawing No. to Daily Plan</div>
+    <div class="form-row one"><div class="fg"><label>Drawing Number *</label>
+      <select id="m-dp-dwg"><option value="">-- Select --</option>${available.map(i=>`<option value="${i.drawingNo}" data-desc="${i.description}">${i.drawingNo} — ${i.description}</option>`).join('')}${available.length===0?'<option disabled>All drawing numbers already added</option>':''}</select>
+    </div></div>
+    <div class="form-row one"><div class="fg"><label>Opening Stock (pcs)</label>
+      <input id="m-dp-stock" type="number" min="0" value="0" placeholder="e.g. 5506"/>
+    </div></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="addDpPart()">Add</button></div>`;
+  }
+
+  return`<div class="modal-bg" onclick="bgClose(event)"><div class="modal" onclick="event.stopPropagation()">${c}</div></div>`;
+}
+
+/* ---- actions ---- */
+function login(r){CU=r;PAGE='dashboard';TAB=0;MODAL=null;render();}
+function setPage(p){PAGE=p;TAB=0;MODAL=null;render();}
+function setTab(t){TAB=t;render();}
+function openModal(type,id){MODAL={type,id};render();}
+function closeModal(){MODAL=null;render();}
+function bgClose(e){if(e.target.classList.contains('modal-bg'))closeModal();}
+
+function fillTrInfo(){
+  const sel=document.getElementById('tr-dwg'),opt=sel.options[sel.selectedIndex];
+  const d=document.getElementById('tr-desc');if(d)d.value=opt.dataset.desc||'';
+  const qty=parseInt(opt.dataset.qty)||0;
+  const info=document.getElementById('tr-info');
+  if(opt.value&&info)info.innerHTML=`<div class="alert ${qty<200?'alert-amber':'alert-green'}">Current stock: <strong>${qty.toLocaleString()} pcs</strong></div>`;
+  else if(info)info.innerHTML='';
+}
+function fillExtDesc(){const sel=document.getElementById('m-dwg'),opt=sel.options[sel.selectedIndex];const d=document.getElementById('m-desc');if(d)d.value=opt.dataset.desc||'';}
+function fillPlanDesc(){const sel=document.getElementById('m-dwg'),opt=sel.options[sel.selectedIndex];const d=document.getElementById('m-desc');if(d)d.value=opt.dataset.desc||'';}
+function fillIssInfo(){
+  const sel=document.getElementById('iss-dwg'),opt=sel.options[sel.selectedIndex];
+  const d=document.getElementById('iss-desc');if(d)d.value=opt.dataset.desc||'';
+  const qty=parseInt(opt.dataset.qty)||0;
+  const info=document.getElementById('iss-stock-info');
+  if(opt.value&&info)info.innerHTML=`<div class="alert ${qty<=0?'alert-red':qty<100?'alert-amber':'alert-green'}">Available stock: <strong>${qty.toLocaleString()} pcs</strong></div>`;
+  else if(info)info.innerHTML='';
+}
+
+function submitTransfer(){
+  const dwg=document.getElementById('tr-dwg').value,
+    desc=document.getElementById('tr-desc').value,
+    qty=parseInt(document.getElementById('tr-qty').value)||0,
+    note=document.getElementById('tr-note').value;
+  if(!dwg||qty<=0){alert('Please select a drawing number and enter a valid quantity.');return;}
+  const id=nextId('TR',D.transferRequests);
+  D.transferRequests.push({id,drawingNo:dwg,description:desc,qty,status:'pending',requestedBy:'Pin Assy',date:today(),note});
+  log('Pin Assy',`Submitted transfer request ${id} — ${dwg}`,qty,dwg);
+  save();toast(`Transfer request ${id} submitted!`);
+  if(D.emailSettings.transferAlert)sendEmailNotif('new_transfer_auto',{id,dwg,qty});
+  setPage('my_transfers');
+}
+
+function processTransfer(id,status){
+  const t=D.transferRequests.find(x=>x.id===id);if(!t)return;
+  t.status=status;
+  if(status==='approved'){const inv=D.inventory.find(i=>i.drawingNo===t.drawingNo);if(inv)inv.qty=Math.max(0,inv.qty-t.qty);}
+  log('Inventory',`${status==='approved'?'Approved':'Rejected'} transfer ${id} (${t.drawingNo})`,t.qty,t.drawingNo);
+  save();toast(`Transfer ${id} ${status}!`);render();
+}
+
+function addStock(){
+  const id=document.getElementById('m-dwg').value,qty=parseInt(document.getElementById('m-qty').value)||0,note=document.getElementById('m-note').value;
+  if(!id||qty<=0){alert('Select an item and enter a valid quantity.');return;}
+  const inv=D.inventory.find(i=>i.id===id);if(inv){inv.qty+=qty;log('Inventory',`Received ${qty} pcs — ${inv.drawingNo}${note?' ('+note+')':''}`,qty,inv.drawingNo);save();}
+  toast('Stock updated!');closeModal();
+}
+
+function setStock(iid){
+  const qty=parseInt(document.getElementById('m-qty').value),note=document.getElementById('m-note').value;
+  if(isNaN(qty)||qty<0){alert('Enter a valid quantity.');return;}
+  const inv=D.inventory.find(i=>i.id===iid);
+  if(inv){const old=inv.qty;inv.qty=qty;log('Inventory',`Adjusted ${inv.drawingNo} from ${old} to ${qty}${note?' — '+note:''}`,qty,inv.drawingNo);save();}
+  toast('Stock adjusted!');closeModal();
+}
+
+function saveEditStock(id){
+  const inv=D.inventory.find(i=>i.id===id);if(!inv)return;
+  inv.drawingNo=document.getElementById('m-dwg').value||inv.drawingNo;
+  inv.description=document.getElementById('m-desc').value||inv.description;
+  inv.qty=parseInt(document.getElementById('m-qty').value)||inv.qty;
+  inv.minStock=parseInt(document.getElementById('m-min').value)||inv.minStock;
+  log('Inventory',`Updated stock item ${inv.drawingNo}`,inv.qty,inv.drawingNo);save();
+  toast('Saved!');closeModal();
+}
+
+function addDrawing(){
+  const dwg=document.getElementById('m-dwg').value.trim(),desc=document.getElementById('m-desc').value.trim();
+  const qty=parseInt(document.getElementById('m-qty').value)||0,min=parseInt(document.getElementById('m-min').value)||100;
+  if(!dwg||!desc){alert('Drawing number and description are required.');return;}
+  if(D.inventory.find(i=>i.drawingNo===dwg)){alert('Drawing number already exists.');return;}
+  const id=nextId('INV',D.inventory);
+  D.inventory.push({id,drawingNo:dwg,description:desc,qty,minStock:min,unit:'pcs'});
+  log('Inventory',`Added new drawing number ${dwg}`,qty,dwg);save();
+  toast('Drawing number added!');closeModal();
+}
+
+function confirmExternal(id){
+  const e=D.externalIncoming.find(x=>x.id===id);if(!e)return;
+  e.status='received';e.confirmedBy='Inventory';
+  const inv=D.inventory.find(i=>i.drawingNo===e.drawingNo);if(inv)inv.qty+=e.qty;
+  log('Inventory',`Confirmed receipt of ${e.qty} pcs from ${e.supplier} — ${e.drawingNo}`,e.qty,e.drawingNo);
+  save();toast(`Received ${e.qty} pcs — stock updated!`);
+  if(D.emailSettings.lowStockAlert)checkLowStock();
+  render();
+}
+
+function saveExternal(){
+  const dwg=document.getElementById('m-dwg').value,desc=document.getElementById('m-desc').value,
+    qty=parseInt(document.getElementById('m-qty').value)||0,sup=document.getElementById('m-sup').value,eta=document.getElementById('m-eta').value;
+  if(!dwg||qty<=0||!sup||!eta){alert('Please fill in all required fields.');return;}
+  const id=nextId('EXT',D.externalIncoming);
+  D.externalIncoming.push({id,drawingNo:dwg,description:desc,qty,supplier:sup,eta,status:'pending',confirmedBy:''});
+  log('Inventory',`Added external incoming ${id} from ${sup} — ${dwg}`,qty,dwg);save();
+  toast('External incoming added!');closeModal();
+}
+
+function issuePin(){
+  const apo=document.getElementById('iss-apo').value.trim(),poItem=document.getElementById('iss-poitem').value.trim(),
+    cpo=document.getElementById('iss-cpo').value.trim(),partNo=document.getElementById('iss-part').value.trim(),
+    dwg=document.getElementById('iss-dwg').value,desc=document.getElementById('iss-desc').value,
+    qty=parseInt(document.getElementById('iss-qty').value)||0,remarks=document.getElementById('iss-remark').value,
+    issType=document.getElementById('iss-type').value,
+    issDate=document.getElementById('iss-date').value||today();
+  const alert_el=document.getElementById('iss-alert');
+  if(!apo||!poItem||!cpo||!partNo||!dwg||qty<=0){
+    if(alert_el)alert_el.innerHTML='<div class="alert alert-red">Please fill in all required fields (APO#, PO Item#, CPO#, Part Number, Drawing No., Quantity).</div>';return;
+  }
+  const inv=D.inventory.find(i=>i.drawingNo===dwg);
+  if(!inv){if(alert_el)alert_el.innerHTML='<div class="alert alert-red">Drawing number not found.</div>';return;}
+  if(qty>inv.qty){if(alert_el)alert_el.innerHTML=`<div class="alert alert-red">Insufficient stock. Available: <strong>${inv.qty} pcs</strong>. Requested: <strong>${qty} pcs</strong>.</div>`;return;}
+
+  const id=nextId('ISS',D.issuances);
+  D.issuances.push({id,date:issDate,apo,poItem,cpo,partNo,drawingNo:dwg,description:desc,qty,remarks,issuedBy:'Inventory',consumptionType:issType});
+  inv.qty-=qty;
+
+  // ── Write date, PO and qty back to Daily Planning grid ──
+  const dpPart=D.dailyPlan.find(p=>p.drawingNo===dwg);
+  if(dpPart){
+    if(!dpPart.days[issDate])dpPart.days[issDate]={arrival:'',pinsPo:'',pinsQty:'',pinsDate:'',assyPo:'',assyQty:'',assyDate:''};
+    const dayEntry=dpPart.days[issDate];
+    if(issType==='pins'){
+      // Accumulate qty if multiple issuances same day
+      const existingQty=parseFloat(dayEntry.pinsQty)||0;
+      dayEntry.pinsQty=String(existingQty+qty);
+      dayEntry.pinsDate=issDate;
+      if(cpo&&!dayEntry.pinsPo)dayEntry.pinsPo=cpo;
+    } else {
+      const existingQty=parseFloat(dayEntry.assyQty)||0;
+      dayEntry.assyQty=String(existingQty+qty);
+      dayEntry.assyDate=issDate;
+      if(cpo&&!dayEntry.assyPo)dayEntry.assyPo=cpo;
+    }
+  }
+
+  log('Inventory',`Issued ${qty} pcs (${issType}) — APO:${apo} CPO:${cpo} PN:${partNo} — ${dwg}`,qty,dwg);save();
+  toast(`Issued ${qty} pcs of ${dwg}. New stock: ${inv.qty} pcs${dpPart?' — Daily Plan updated ✓':''}`);
+  if(D.emailSettings.issuanceAlert)sendEmailNotif('issuance_auto',{id,apo,cpo,partNo,dwg,qty});
+  if(inv.qty<inv.minStock&&D.emailSettings.lowStockAlert)sendEmailNotif('low_stock_auto',{dwg,qty:inv.qty,min:inv.minStock});
+  setPage('issuance_log');
+}
+
+function checkLowStock(){
+  const low=D.inventory.filter(i=>i.qty<i.minStock);
+  if(low.length>0)sendEmailNotif('low_stock_auto',{dwg:low.map(i=>i.drawingNo).join(', '),qty:0,min:0});
+}
+
+function savePlan(){
+  const dwg=document.getElementById('m-dwg').value,desc=document.getElementById('m-desc').value,
+    req=parseInt(document.getElementById('m-req').value)||0,date=document.getElementById('m-date').value,note=document.getElementById('m-note').value;
+  if(!dwg||req<=0||!date){alert('Please fill in required fields.');return;}
+  const inv=D.inventory.find(i=>i.drawingNo===dwg);const avail=inv?inv.qty:0;
+  const id=nextId('PL',D.planningItems);
+  D.planningItems.push({id,drawingNo:dwg,description:desc,required:req,available:avail,plannedDate:date,status:avail>=req?'ok':'shortage',note});
+  log('Planning',`Added plan item ${id} — ${dwg}`,req,dwg);save();
+  toast('Plan item added!');closeModal();
+}
+
+function saveEditPlan(id){
+  const p=D.planningItems.find(x=>x.id===id);if(!p)return;
+  p.required=parseInt(document.getElementById('m-req').value)||p.required;
+  p.available=parseInt(document.getElementById('m-avail').value)||p.available;
+  p.plannedDate=document.getElementById('m-date').value||p.plannedDate;
+  p.status=document.getElementById('m-status').value;
+  p.note=document.getElementById('m-note').value;
+  log('Planning',`Updated plan ${id} — ${p.drawingNo}`,p.required,p.drawingNo);save();
+  toast('Plan updated!');closeModal();
+}
+
+function saveAccount(){
+  const name=document.getElementById('m-name').value.trim(),user=document.getElementById('m-user').value.trim(),
+    email=document.getElementById('m-email').value.trim(),role=document.getElementById('m-role').value;
+  if(!name||!user||!email){alert('Please fill in all required fields.');return;}
+  const id=nextId('ACC',D.accounts);
+  D.accounts.push({id,username:user,role,name,email,active:true});
+  log('Admin',`Created account: ${user} (${role})`,0,'');save();
+  toast('Account created!');closeModal();
+}
+
+function saveEditAccount(id){
+  const a=D.accounts.find(x=>x.id===id);if(!a)return;
+  a.name=document.getElementById('m-name').value||a.name;
+  a.email=document.getElementById('m-email').value||a.email;
+  a.role=document.getElementById('m-role').value;
+  a.active=document.getElementById('m-active').value==='true';
+  log('Admin',`Updated account: ${a.username}`,0,'');save();
+  toast('Account updated!');closeModal();
+}
+
+function saveEmailSettings(){
+  D.emailSettings.recipients=document.getElementById('em-recipients').value;
+  D.emailSettings.lowStockAlert=document.getElementById('em-lowstock').checked;
+  D.emailSettings.transferAlert=document.getElementById('em-transfer').checked;
+  D.emailSettings.issuanceAlert=document.getElementById('em-issuance').checked;
+  save();toast('Email settings saved!');
+}
+
+/* ---- Excel Export ---- */
+function exportExcel(type){
+  if(typeof XLSX==='undefined'){toast('XLSX library not loaded.');return;}
+  const wb=XLSX.utils.book_new();
+  const ts=new Date().toISOString().slice(0,10);
+
+  if(type==='stock'){
+    const data=[['Drawing No.','Description','Qty (pcs)','Min Stock','Status'],
+      ...D.inventory.map(i=>[i.drawingNo,i.description,i.qty,i.minStock,i.qty<=0?'Out of stock':i.qty<i.minStock?'Low stock':'OK'])];
+    const ws=XLSX.utils.aoa_to_sheet(data);
+    ws['!cols']=[{wch:18},{wch:28},{wch:12},{wch:12},{wch:14}];
+    XLSX.utils.book_append_sheet(wb,ws,'Pin Stock');
+  } else if(type==='transfers'||type==='my_transfers'){
+    const data=[['ID','Drawing No.','Description','Qty','Date','Status','Requested By','Note'],
+      ...D.transferRequests.map(t=>[t.id,t.drawingNo,t.description,t.qty,t.date,t.status,t.requestedBy,t.note])];
+    const ws=XLSX.utils.aoa_to_sheet(data);
+    ws['!cols']=[{wch:10},{wch:16},{wch:26},{wch:8},{wch:12},{wch:10},{wch:14},{wch:28}];
+    XLSX.utils.book_append_sheet(wb,ws,'Transfer Requests');
+  } else if(type==='external'){
+    const data=[['ID','Drawing No.','Description','Qty','Supplier','ETA','Status','Confirmed By'],
+      ...D.externalIncoming.map(e=>[e.id,e.drawingNo,e.description,e.qty,e.supplier,e.eta,e.status.replace('_',' '),e.confirmedBy||''])];
+    const ws=XLSX.utils.aoa_to_sheet(data);
+    ws['!cols']=[{wch:10},{wch:16},{wch:26},{wch:8},{wch:18},{wch:12},{wch:12},{wch:14}];
+    XLSX.utils.book_append_sheet(wb,ws,'External Incoming');
+  } else if(type==='issuances'){
+    const data=[['ID','Date','APO #','PO Item #','CPO #','Part Number','Drawing No.','Description','Qty Issued','Remarks','Issued By'],
+      ...D.issuances.map(i=>[i.id,i.date,i.apo,i.poItem,i.cpo,i.partNo,i.drawingNo,i.description,i.qty,i.remarks||'',i.issuedBy||'Inventory'])];
+    const ws=XLSX.utils.aoa_to_sheet(data);
+    ws['!cols']=[{wch:10},{wch:12},{wch:16},{wch:10},{wch:16},{wch:14},{wch:16},{wch:26},{wch:10},{wch:28},{wch:12}];
+    XLSX.utils.book_append_sheet(wb,ws,'Issuances');
+  } else if(type==='plan'){
+    const data=[['Drawing No.','Description','Required','Available','Gap','Planned Date','Status','Note'],
+      ...D.planningItems.map(p=>[p.drawingNo,p.description,p.required,p.available,p.available-p.required,p.plannedDate,p.status,p.note])];
+    const ws=XLSX.utils.aoa_to_sheet(data);
+    ws['!cols']=[{wch:16},{wch:26},{wch:10},{wch:10},{wch:8},{wch:14},{wch:10},{wch:28}];
+    XLSX.utils.book_append_sheet(wb,ws,'Planning Board');
+  } else if(type==='daily_plan'){
+    const dates=dpDates();
+    const m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const dateLabels=dates.map(d=>`${d.getDate()}-${m[d.getMonth()]}`);
+    const dayLabels=dates.map(d=>['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d.getDay()===0?6:d.getDay()-1]);
+    const rows=[];
+    rows.push(['Drawing No.','Description','Row',...dateLabels]);
+    rows.push(['','','Day',...dayLabels]);
+    D.dailyPlan.forEach(part=>{
+      rows.push([part.drawingNo,part.description,'Stocks',...dates.map((_,i)=>Math.round(dpStock(part,dates,i)))]);
+      rows.push(['','','Arrival',...dates.map(d=>{const day=dpGetDay(part,dpKey(d));return day.arrival||'';})]);
+      rows.push(['','','Pins PO',...dates.map(d=>{const day=dpGetDay(part,dpKey(d));return day.pinsPo||'';})]);
+      rows.push(['','','Pins Qty',...dates.map(d=>{const day=dpGetDay(part,dpKey(d));return day.pinsQty||'';})]);
+      rows.push(['','','Pins Date',...dates.map(d=>{const day=dpGetDay(part,dpKey(d));return day.pinsDate||'';})]);
+      rows.push(['','','Assy PO',...dates.map(d=>{const day=dpGetDay(part,dpKey(d));return day.assyPo||'';})]);
+      rows.push(['','','Assy Qty',...dates.map(d=>{const day=dpGetDay(part,dpKey(d));return day.assyQty||'';})]);
+      rows.push(['','','Assy Date',...dates.map(d=>{const day=dpGetDay(part,dpKey(d));return day.assyDate||'';})]);
+      rows.push(['','','Total Consumption',...dates.map(d=>dpTotalConsumption(part,dpKey(d))||0)]);
+      rows.push(['','','','','','','','','','','','','','','','']);
+    });
+    const ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[{wch:16},{wch:26},{wch:18},...Array(14).fill({wch:10})];
+    XLSX.utils.book_append_sheet(wb,ws,'Daily Planning');
+  } else if(type==='activity'){
+    const data=[['Time','User','Action','Drawing No.','Qty'],
+      ...D.activityLog.map(l=>[l.time,l.user,l.action,l.drawingNo||'',l.qty||0])];
+    const ws=XLSX.utils.aoa_to_sheet(data);
+    ws['!cols']=[{wch:18},{wch:14},{wch:50},{wch:16},{wch:8}];
+    XLSX.utils.book_append_sheet(wb,ws,'Activity Log');
+  } else if(type==='full'){
+    const sheets=[
+      {name:'Stock',data:[['Drawing No.','Description','Qty','Min Stock','Status'],...D.inventory.map(i=>[i.drawingNo,i.description,i.qty,i.minStock,i.qty<=0?'Out of stock':i.qty<i.minStock?'Low stock':'OK'])]},
+      {name:'Transfers',data:[['ID','Drawing No.','Qty','Date','Status','Note'],...D.transferRequests.map(t=>[t.id,t.drawingNo,t.qty,t.date,t.status,t.note])]},
+      {name:'Issuances',data:[['ID','Date','APO#','PO Item#','CPO#','Part No.','Drawing No.','Qty','Remarks'],...D.issuances.map(i=>[i.id,i.date,i.apo,i.poItem,i.cpo,i.partNo,i.drawingNo,i.qty,i.remarks])]},
+      {name:'External',data:[['ID','Drawing No.','Qty','Supplier','ETA','Status'],...D.externalIncoming.map(e=>[e.id,e.drawingNo,e.qty,e.supplier,e.eta,e.status])]},
+      {name:'Planning',data:[['Drawing No.','Required','Available','Gap','Date','Status'],...D.planningItems.map(p=>[p.drawingNo,p.required,p.available,p.available-p.required,p.plannedDate,p.status])]},
+      {name:'Activity Log',data:[['Time','User','Action','Drawing No.','Qty'],...D.activityLog.map(l=>[l.time,l.user,l.action,l.drawingNo||'',l.qty||0])]},
+    ];
+    sheets.forEach(s=>{const ws=XLSX.utils.aoa_to_sheet(s.data);XLSX.utils.book_append_sheet(wb,ws,s.name);});
+  }
+
+  XLSX.writeFile(wb,`PinMonitor_${type}_${ts}.xlsx`);
+  toast('Excel file exported!');
+  log(CU?roleLbl(CU):'User',`Exported ${type} to Excel`,0,'');save();
+}
+
+/* ---- Email Notifications ---- */
+function sendEmailNotif(type,data){
+  const recipients=D.emailSettings.recipients||'';
+  const ts=new Date().toLocaleString();
+  let subject='',body='';
+
+  if(type==='test'){
+    subject='[Pin Monitor] Test Notification';
+    body=`This is a test notification from Socket Pin Monitor.\n\nSent: ${ts}\n\nIf you received this, email notifications are configured correctly.`;
+  } else if(type==='stock'){
+    const low=D.inventory.filter(i=>i.qty<i.minStock);
+    subject='[Pin Monitor] Stock Status Report — '+ts.slice(0,10);
+    body=`SOCKET PIN STOCK REPORT\nGenerated: ${ts}\n\n`+D.inventory.map(i=>`${i.drawingNo}\t${i.description}\tQty: ${i.qty}\tMin: ${i.minStock}\t${i.qty<i.minStock?'⚠ LOW STOCK':'OK'}`).join('\n')+
+      (low.length?`\n\n⚠ LOW STOCK ITEMS (${low.length}):\n`+low.map(i=>`  - ${i.drawingNo}: ${i.qty} pcs (min: ${i.minStock})`).join('\n'):'');
+  } else if(type==='transfers'){
+    const pend=D.transferRequests.filter(t=>t.status==='pending');
+    subject=`[Pin Monitor] Transfer Requests — ${pend.length} Pending`;
+    body=`TRANSFER REQUEST SUMMARY\nGenerated: ${ts}\n\nPending: ${pend.length}\n\n`+
+      (pend.length?pend.map(t=>`${t.id}\t${t.drawingNo}\tQty: ${t.qty}\tDate: ${t.date}\t${t.note||''}`).join('\n'):'No pending requests.');
+  } else if(type==='issuances'){
+    subject=`[Pin Monitor] Issuance Report — ${D.issuances.length} Records`;
+    body=`PIN ISSUANCE REPORT\nGenerated: ${ts}\n\nTotal issuances: ${D.issuances.length}\n\n`+
+      D.issuances.slice(0,20).map(i=>`${i.id}\t${i.date}\tAPO:${i.apo}\tCPO:${i.cpo}\t${i.drawingNo}\tQty:${i.qty}`).join('\n');
+  } else if(type==='external'){
+    subject='[Pin Monitor] External Incoming Report';
+    body=`EXTERNAL INCOMING REPORT\nGenerated: ${ts}\n\n`+D.externalIncoming.map(e=>`${e.id}\t${e.drawingNo}\tQty:${e.qty}\tSupplier:${e.supplier}\tETA:${e.eta}\tStatus:${e.status}`).join('\n');
+  } else if(type==='plan'){
+    const short=D.planningItems.filter(p=>p.status==='shortage');
+    subject=`[Pin Monitor] Planning Report — ${short.length} Shortage(s)`;
+    body=`PLANNING BOARD REPORT\nGenerated: ${ts}\n\n`+D.planningItems.map(p=>`${p.drawingNo}\tReq:${p.required}\tAvail:${p.available}\tGap:${p.available-p.required}\t${p.plannedDate}\t${p.status.toUpperCase()}`).join('\n');
+  } else if(type==='new_transfer_auto'&&data){
+    subject=`[Pin Monitor] New Transfer Request ${data.id} — ${data.dwg}`;
+    body=`A new transfer request has been submitted.\n\nID: ${data.id}\nDrawing No.: ${data.dwg}\nQty: ${data.qty}\nTime: ${ts}\n\nPlease log in to review and approve.`;
+  } else if(type==='issuance_auto'&&data){
+    subject=`[Pin Monitor] Pin Issuance ${data.id} — ${data.dwg}`;
+    body=`Pins have been issued.\n\nID: ${data.id}\nAPO#: ${data.apo}\nCPO#: ${data.cpo}\nPart No.: ${data.partNo}\nDrawing No.: ${data.dwg}\nQty Issued: ${data.qty}\nTime: ${ts}`;
+  } else if(type==='low_stock_auto'&&data){
+    subject=`[Pin Monitor] ⚠ Low Stock Alert — ${data.dwg}`;
+    body=`LOW STOCK ALERT\n\nDrawing No.: ${data.dwg}\nCurrent Qty: ${data.qty} pcs\nMinimum: ${data.min} pcs\nTime: ${ts}\n\nPlease arrange replenishment.`;
+  } else if(type==='issuance_preview'){
+    subject='[Pin Monitor] Pin Issuance Notification';
+    body='Please see the issuance log in Socket Pin Monitor for latest issuance records.\n\nTime: '+ts;
+  }
+
+  if(subject&&recipients){
+    const mailto=`mailto:${recipients}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(mailto,'_blank');
+    toast('Email client opened!');
+    log(CU?roleLbl(CU):'User',`Sent email notification: ${subject.slice(0,50)}`,0,'');save();
+  } else {
+    toast('No recipients configured. Check Email Settings.');
+  }
+}
+
+/* ---- Daily Planning ---- */
+function dpDates(){
+  const start=new Date(D.dailyPlanStartDate+'T00:00:00');
+  const days=[];
+  for(let i=0;i<14;i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(d);}
+  return days;
+}
+function dpFmt(d){const m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return`${d.getDate()}-${m[d.getMonth()]}`;}
+function dpDay(d){return['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d.getDay()===0?6:d.getDay()-1];}
+function dpKey(d){return d.toISOString().slice(0,10);}
+function dpGetDay(part,dk){return part.days[dk]||{arrival:'',pinsPo:'',pinsQty:'',pinsDate:'',assyPo:'',assyQty:'',assyDate:''};}
+function dpStock(part,dates,idx){
+  let s=part.initStock;
+  for(let i=0;i<idx;i++){
+    const dk=dpKey(dates[i]);const day=dpGetDay(part,dk);
+    s=s+(parseFloat(day.arrival)||0)-(parseFloat(day.pinsQty)||0)-(parseFloat(day.assyQty)||0);
+  }
+  return s;
+}
+function dpTotalConsumption(part,dk){
+  const day=dpGetDay(part,dk);
+  return (parseFloat(day.pinsQty)||0)+(parseFloat(day.assyQty)||0);
+}
+
+function renderDailyPlan(){
+  const canEdit=CU==='planning'||CU==='admin';
+  const dates=dpDates();
+
+  let html=`<div class="page-hd">
+    <div class="page-title">Daily Planning</div>
+    <div class="page-sub">Rolling 14-day socket pin stock &amp; consumption tracker</div>
+  </div>
+  <div class="dp-controls">
+    <div style="display:flex;align-items:center;gap:8px">
+      <label style="font-size:12px;white-space:nowrap;color:var(--text2);font-weight:500">Start Date:</label>
+      <input type="date" id="dp-startdate" value="${D.dailyPlanStartDate}" style="width:150px" onchange="dpChangeStart(this.value)"/>
+    </div>
+    ${canEdit?`<button class="btn btn-primary btn-sm" onclick="openModal('addDpPart')">+ Add Drawing No.</button>`:''}
+    <button class="btn btn-excel btn-sm" onclick="exportExcel('daily_plan')">&#8659; Export Excel</button>
+    <div class="dp-legend">
+      <div style="display:flex;align-items:center;gap:4px"><div class="dp-leg-dot" style="background:#70AD47"></div>Stock OK</div>
+      <div style="display:flex;align-items:center;gap:4px"><div class="dp-leg-dot" style="background:#F4B183"></div>Low stock</div>
+      <div style="display:flex;align-items:center;gap:4px"><div class="dp-leg-dot" style="background:#E24B4A"></div>Out of stock</div>
+      <div style="display:flex;align-items:center;gap:4px"><div class="dp-leg-dot" style="background:#00B050"></div>Arrival</div>
+      <div style="display:flex;align-items:center;gap:4px"><div class="dp-leg-dot" style="background:#F4B183;border:1px solid #c0806a"></div>Consumption entry</div>
+      <div style="display:flex;align-items:center;gap:4px"><div class="dp-leg-dot" style="background:#FFFF00;border:1px solid #ccc"></div>Sunday</div>
+    </div>
+  </div>`;
+
+  if(D.dailyPlan.length===0){
+    html+=`<div class="card"><div class="empty">No drawing numbers added yet.${canEdit?' Click &ldquo;+ Add Drawing No.&rdquo; to get started.':''}</div></div>`;
+    return html;
+  }
+
+  html+=`<div class="dp-wrap"><table class="dp-table"><thead>`;
+  // Row 1: day names
+  html+=`<tr><th colspan="3" style="background:#f2f2f2;text-align:left;padding:5px 8px">Official Version</th>`;
+  for(let i=0;i<14;i++){
+    const d=dates[i];const isSun=d.getDay()===0;
+    html+=`<th class="${isSun?'dp-th-sun':'dp-th-day'}">${dpDay(d)}</th>`;
+  }
+  html+=`</tr>`;
+  // Row 2: dates
+  html+=`<tr><th colspan="2" style="background:#f2f2f2"></th><th style="background:#e8f5e9;font-size:11px;padding:4px 8px">Date</th>`;
+  for(let i=0;i<14;i++){
+    const d=dates[i];const isSun=d.getDay()===0;
+    html+=`<th class="${isSun?'dp-th-date-sun':'dp-th-date'}">${dpFmt(d)}</th>`;
+  }
+  html+=`</tr></thead><tbody>`;
+
+  D.dailyPlan.forEach((part)=>{
+    const pid=part.id;
+
+    // Stocks row
+    html+=`<tr>
+      <td class="dp-label-part" rowspan="9">${part.drawingNo}<br><span style="font-size:9px;font-weight:400">${part.description}</span>
+        ${canEdit?`<br><button class="btn btn-sm" style="font-size:9px;margin-top:6px;padding:2px 5px;writing-mode:horizontal-tb" onclick="openModal('editDpPart','${pid}')">Edit</button>
+        <button class="btn btn-sm" style="font-size:9px;margin-top:3px;padding:2px 5px;writing-mode:horizontal-tb;color:var(--red-dark);border-color:#F09595" onclick="removeDpPart('${pid}')">✕ Remove</button>`:''}
+      </td>
+      <td class="dp-label-row" colspan="2">Stocks</td>`;
+    for(let i=0;i<14;i++){
+      const isSun=dates[i].getDay()===0;
+      const stock=Math.round(dpStock(part,dates,i));
+      const invItem=D.inventory.find(inv=>inv.drawingNo===part.drawingNo);
+      const minS=invItem?invItem.minStock:0;
+      const cls=stock<=0?'dp-stock-zero':stock<minS?'dp-stock-low':'dp-stock';
+      html+=`<td class="${cls}" style="${isSun?'outline:2px solid #bbbb00;outline-offset:-2px':''}" data-stock="${pid}-${i}">${stock.toLocaleString()}</td>`;
+    }
+    html+=`</tr>`;
+
+    // Arrival row
+    html+=`<tr><td class="dp-label-row" colspan="2" style="background:#e8f5f0">Arrival</td>`;
+    for(let i=0;i<14;i++){
+      const dk=dpKey(dates[i]);const day=dpGetDay(part,dk);
+      const isSun=dates[i].getDay()===0;const filled=day.arrival!=='';
+      html+=`<td style="${filled?'background:#00B050':isSun?'background:#ffffa0':'background:#fff'};padding:0">`;
+      if(canEdit)html+=`<input class="dp-input" style="${filled?'background:#00B050;color:#fff;font-weight:700;':isSun?'background:#ffffa0;':''}" type="number" min="0" value="${day.arrival||''}" onchange="dpSave('${pid}','${dk}','arrival',this.value)"/>`;
+      else html+=`<span style="display:block;padding:4px 6px">${day.arrival||''}</span>`;
+      html+=`</td>`;
+    }
+    html+=`</tr>`;
+
+    // Pins PO / Qty / Date
+    [['pinsPo','PO'],['pinsQty','Qty'],['pinsDate','Date']].forEach(([field,lbl],fi)=>{
+      html+=`<tr>`;
+      if(fi===0)html+=`<td class="dp-label-sub" rowspan="6" style="text-align:center;writing-mode:vertical-rl;font-size:10px;padding:4px">Consumption</td><td class="dp-label-sub2" rowspan="3" style="text-align:center">Pins</td>`;
+      html+=`<td class="dp-label-sub2">${lbl}</td>`;
+      for(let i=0;i<14;i++){
+        const dk=dpKey(dates[i]);const day=dpGetDay(part,dk);
+        const val=day[field]||'';const isSun=dates[i].getDay()===0;const filled=val!=='';
+        const isDateField=field==='pinsDate';
+        html+=`<td style="padding:0;${filled?'background:#F4B183;':isSun?'background:#ffffa0;':'background:#fff;'}">`;
+        if(isDateField){
+          // Date is auto-filled from issuance — read-only display
+          html+=`<span style="display:block;padding:4px 3px;font-size:10px;text-align:center;color:${filled?'#7a3800':'var(--text3)'};font-style:${filled?'normal':'italic'}">${filled?val:'auto'}</span>`;
+        } else if(canEdit){
+          html+=`<input class="dp-input" style="${filled?'background:#F4B183;':isSun?'background:#ffffa0;':''}" type="number" value="${val}" onchange="dpSave('${pid}','${dk}','${field}',this.value)"/>`;
+        } else {
+          html+=`<span style="display:block;padding:4px 6px">${val}</span>`;
+        }
+        html+=`</td>`;
+      }
+      html+=`</tr>`;
+    });
+
+    // Assy PO / Qty / Date
+    [['assyPo','PO'],['assyQty','Qty'],['assyDate','Date']].forEach(([field,lbl],fi)=>{
+      html+=`<tr>`;
+      if(fi===0)html+=`<td class="dp-label-sub2" rowspan="3" style="text-align:center">Assy</td>`;
+      html+=`<td class="dp-label-sub2">${lbl}</td>`;
+      for(let i=0;i<14;i++){
+        const dk=dpKey(dates[i]);const day=dpGetDay(part,dk);
+        const val=day[field]||'';const isSun=dates[i].getDay()===0;const filled=val!=='';
+        const isDateField=field==='assyDate';
+        html+=`<td style="padding:0;${filled?'background:#F4B183;':isSun?'background:#ffffa0;':'background:#fff;'}">`;
+        if(isDateField){
+          html+=`<span style="display:block;padding:4px 3px;font-size:10px;text-align:center;color:${filled?'#7a3800':'var(--text3)'};font-style:${filled?'normal':'italic'}">${filled?val:'auto'}</span>`;
+        } else if(canEdit){
+          html+=`<input class="dp-input" style="${filled?'background:#F4B183;':isSun?'background:#ffffa0;':''}" type="number" value="${val}" onchange="dpSave('${pid}','${dk}','${field}',this.value)"/>`;
+        } else {
+          html+=`<span style="display:block;padding:4px 6px">${val}</span>`;
+        }
+        html+=`</td>`;
+      }
+      html+=`</tr>`;
+    });
+
+    // Total Consumption row
+    html+=`<tr><td class="dp-label-row" colspan="2" style="border-top:2px solid #777;font-weight:700">Total Consumption</td>`;
+    for(let i=0;i<14;i++){
+      const dk=dpKey(dates[i]);const tc=dpTotalConsumption(part,dk);
+      const isSun=dates[i].getDay()===0;
+      html+=`<td class="dp-total" style="${isSun?'background:#ffffa0':''}" data-tc="${pid}-${i}">${tc||0}</td>`;
+    }
+    html+=`</tr>`;
+  });
+
+  html+=`</tbody></table></div>`;
+  return html;
+}
+
+function dpSave(pid,dk,field,value){
+  const part=D.dailyPlan.find(p=>p.id===pid);if(!part)return;
+  if(!part.days[dk])part.days[dk]={};
+  part.days[dk][field]=value;
+  save();
+  // Lightweight DOM update for stock and total cells
+  const dates=dpDates();
+  D.dailyPlan.forEach((p)=>{
+    for(let i=0;i<14;i++){
+      const stock=Math.round(dpStock(p,dates,i));
+      const el=document.querySelector(`[data-stock="${p.id}-${i}"]`);
+      if(el){
+        el.textContent=stock.toLocaleString();
+        const invItem=D.inventory.find(inv=>inv.drawingNo===p.drawingNo);
+        const minS=invItem?invItem.minStock:0;
+        el.className=stock<=0?'dp-stock-zero':stock<minS?'dp-stock-low':'dp-stock';
+      }
+      const tc=dpTotalConsumption(p,dpKey(dates[i]));
+      const tcEl=document.querySelector(`[data-tc="${p.id}-${i}"]`);
+      if(tcEl)tcEl.textContent=tc||0;
+    }
+  });
+}
+
+function dpChangeStart(val){D.dailyPlanStartDate=val;save();render();}
+
+function addDpPart(){
+  const sel=document.getElementById('m-dp-dwg');
+  const opt=sel?sel.options[sel.selectedIndex]:null;
+  const dwg=opt?opt.value:'';
+  const desc=opt?opt.dataset.desc:'';
+  const initStock=parseInt(document.getElementById('m-dp-stock')?.value)||0;
+  if(!dwg){alert('Please select a drawing number.');return;}
+  if(D.dailyPlan.find(p=>p.drawingNo===dwg)){alert('Already in daily plan.');return;}
+  const id='DP'+Date.now();
+  D.dailyPlan.push({id,drawingNo:dwg,description:desc,initStock,days:{}});
+  log('Planning',`Added ${dwg} to daily plan`,0,dwg);save();closeModal();
+}
+
+function removeDpPart(pid){
+  if(!confirm('Remove this row from the daily plan?'))return;
+  D.dailyPlan=D.dailyPlan.filter(p=>p.id!==pid);save();render();
+}
+
+function saveEditDpPart(pid){
+  const dp=D.dailyPlan.find(p=>p.id===pid);if(!dp)return;
+  dp.description=document.getElementById('m-dp-desc')?.value||dp.description;
+  dp.initStock=parseInt(document.getElementById('m-dp-stock')?.value)||0;
+  log('Planning',`Updated daily plan entry ${dp.drawingNo}`,dp.initStock,dp.drawingNo);
+  save();toast('Updated!');closeModal();
+}
+
+render();
+</script>
+</body>
+</html>
